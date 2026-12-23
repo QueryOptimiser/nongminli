@@ -174,6 +174,7 @@ button:focus-visible {
 }
 
 .day {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -186,19 +187,19 @@ button:focus-visible {
 }
 
 .day .num {
-  font-size: 24px;
+  font-size: min(calc(24px * var(--text-scale)), 29px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .day .sub {
-  font-size: 14px;
+  font-size: min(calc(14px * var(--text-scale)), 17px);
   color: var(--ink-soft);
   white-space: nowrap;
 }
 
 .day .sub.long {
-  font-size: 12.5px;
+  font-size: min(calc(12.5px * var(--text-scale)), 14.5px);
   letter-spacing: -0.5px;
 }
 
@@ -373,7 +374,7 @@ button:focus-visible {
   border-radius: 12px;
   background: var(--red);
   color: #fff;
-  font-size: 1.25rem;
+  font-size: min(1.25rem, 6.2vw);
   font-weight: 800;
   border: 3px solid var(--gold);
   box-shadow: 0 3px 0 var(--red-deep);
@@ -1076,4 +1077,302 @@ dialog.activity-picker {
   background: var(--red);
   border-color: var(--red);
   color: #fff;
+}
+
+/* ───────── 第 4 阶段: 可以点的词、假期、冲的提醒 ───────── */
+
+.term {
+  text-align: left;
+  font-weight: inherit;
+  border-radius: 4px;
+}
+
+.term:active {
+  background: var(--gold-soft);
+}
+
+.row-body {
+  min-width: 0;
+}
+
+.tap-hint {
+  margin: 0;
+  padding: 0.2rem 0.5rem 0.3rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.day.ph .num,
+.day.ph .sub {
+  color: var(--red-text);
+}
+
+.day .sub.k-holiday {
+  font-weight: 800;
+}
+
+.tag.holiday {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.clash-mark {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+}
+
+.clash-warning {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  background: var(--red);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+  border-bottom: 3px solid var(--gold);
+}
+
+.clash-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.35rem;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mine {
+  font-weight: 800;
+}
+
+.mine.good {
+  color: var(--red-text);
+}
+
+.mine.bad {
+  color: #111;
+}
+
+/* ───────── 天气 ───────── */
+
+.weather {
+  margin: 0.7rem 0.4rem 0;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.weather h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.5rem;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  background: var(--teal);
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+.weather h2 small {
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.w-msg {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  font-weight: 700;
+}
+
+.w-msg.warn {
+  background: var(--gold-soft);
+  border-bottom: 2px solid var(--gold-deep);
+}
+
+.w-now,
+.w-day {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.weather h2 + .w-now {
+  border-top: 0;
+}
+
+.w-now {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.w-day {
+  font-size: 0.95rem;
+}
+
+.w-text {
+  font-weight: 700;
+  text-align: right;
+  min-width: 0;
+}
+
+.w-now b,
+.w-day > span:first-child {
+  white-space: nowrap;
+}
+
+.w-temp {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ───────── 点一个词跳出来的解释 ───────── */
+
+.term-dialog p {
+  margin: 0 0 0.6rem;
+  font-size: 1.1rem;
+  line-height: 1.55;
+}
+
+.term-dialog p:first-child {
+  font-weight: 700;
+}
+
+/* ───────── 用语解释 ───────── */
+
+.glossary-jump {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 0.4rem 0.4rem 0;
+}
+
+.glossary-jump button {
+  min-height: 50px;
+  padding: 2px 4px;
+  border-radius: 10px;
+  border: 3px solid var(--gold-deep);
+  background: #fff;
+  font-size: min(1.05rem, 5.2vw);
+  font-weight: 800;
+}
+
+.glossary-card {
+  scroll-margin-top: 66px;
+}
+
+.gloss {
+  padding: 0.3rem 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.card h2 + .gloss {
+  border-top: 0;
+}
+
+.gloss b {
+  display: block;
+  color: var(--red-text);
+  font-size: 1.1rem;
+}
+
+/* ───────── 设定 ───────── */
+
+.set-body {
+  padding: 0.5rem 0.6rem 0.6rem;
+}
+
+.set-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.set-body .set-note:last-child {
+  margin-bottom: 0;
+}
+
+.scale-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.scale-row.two {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 0.5rem;
+}
+
+.scale-row button,
+.zodiac-grid button,
+.zodiac-none {
+  min-height: 56px;
+  border-radius: 10px;
+  border: 3px solid var(--line);
+  background: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.scale-btn.size-1 {
+  font-size: 23px;
+}
+
+.scale-btn.size-2 {
+  font-size: 26px;
+}
+
+.scale-row button.on,
+.zodiac-grid button.on,
+.zodiac-none.on {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.set-sample {
+  margin: 0.5rem 0 0;
+  padding: 0.3rem 0.5rem;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px dashed var(--line);
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.zodiac-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.zodiac-grid button {
+  font-size: 26px;
+}
+
+.zodiac-none {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
 }

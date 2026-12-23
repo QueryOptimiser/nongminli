@@ -2,6 +2,7 @@
 import { LunarMonth, LunarUtil, Solar } from 'lunar-typescript';
 import { daysInMonth, weekday } from './sgtime';
 import { getShenfo } from './shenfo';
+import { sgHoliday, shortHoliday, solarFestivals } from './holidays';
 
 const GAN = '甲乙丙丁戊己庚辛壬癸';
 const ZHI = '子丑寅卯辰巳午未申酉戌亥';
@@ -13,7 +14,7 @@ const ANIMALS = '鼠牛虎兔龙蛇马羊猴鸡狗猪';
 export const MIN_YEAR = 1901;
 export const MAX_YEAR = 2100;
 
-export type LabelKind = 'festival' | 'jieqi' | 'month' | 'day';
+export type LabelKind = 'festival' | 'holiday' | 'jieqi' | 'month' | 'day';
 
 export interface DayInfo {
   y: number;
@@ -36,6 +37,10 @@ export interface DayInfo {
   shengxiao: string;
   jieqi: string;
   festivals: string[];
+  /** 新加坡公共假期的名称 (人力部公布的), 不是假期就是 null */
+  publicHoliday: string | null;
+  /** 公历的节日 (情人节、平安夜 …), 已去掉中国大陆的纪念日 */
+  solarFestivals: string[];
   /** 神佛圣诞和民俗节日 (已去掉重复) */
   shenfo: string[];
   yi: string[];
@@ -125,15 +130,24 @@ export function getDayInfo(y: number, m: number, d: number): DayInfo {
   const chongGanzhi = lunar.getDayChongGan() + lunar.getDayChong();
   const festivals = lunar.getFestivals();
   const jieqi = lunar.getJieQi();
+  const publicHoliday = sgHoliday(y, m, d);
+  // 假期名称已经有的 (元旦、劳动节、圣诞节) 就不再重复
+  const solarFests = solarFestivals(solar).filter((name) => name !== publicHoliday);
 
   let cellLabel = dayName;
   let cellKind: LabelKind = 'day';
   if (festivals.length > 0) {
     cellLabel = shortFestival(festivals[0]);
     cellKind = 'festival';
+  } else if (publicHoliday) {
+    cellLabel = shortHoliday(publicHoliday);
+    cellKind = 'holiday';
   } else if (jieqi) {
     cellLabel = jieqi;
     cellKind = 'jieqi';
+  } else if (solarFests.length > 0) {
+    cellLabel = shortFestival(solarFests[0]);
+    cellKind = 'festival';
   } else if (lunar.getDay() === 1) {
     cellLabel = lunar.getMonthInChinese() + '月';
     cellKind = 'month';
@@ -154,6 +168,8 @@ export function getDayInfo(y: number, m: number, d: number): DayInfo {
     shengxiao: lunar.getYearShengXiao(),
     jieqi,
     festivals,
+    publicHoliday,
+    solarFestivals: solarFests,
     shenfo: getShenfo(lunar),
     yi: lunar.getDayYi(1),
     ji: lunar.getDayJi(1),

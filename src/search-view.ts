@@ -23,7 +23,7 @@ function esc(s: string): string {
 
 const dayKey = (d: Ymd) => d.y * 10000 + d.m * 100 + d.d;
 
-export function createSearchView(root: HTMLElement, opts: { openDay(day: Ymd): void }): SearchView {
+export function createSearchView(root: HTMLElement, opts: { openDay(day: Ymd): void; zodiac(): string }): SearchView {
   const query = {
     kind: 'yi' as SearchKind,
     activity: COMMON_ACTIVITIES[0],
@@ -41,7 +41,7 @@ export function createSearchView(root: HTMLElement, opts: { openDay(day: Ymd): v
     return `
       <button class="result" data-y="${day.y}" data-m="${day.m}" data-d="${day.d}">
         <span class="r-date">${day.y}年${day.m}月${day.d}日 星期${WEEK_NAMES[day.week]}${isToday ? '<span class="now-tag">今天</span>' : ''}</span>
-        <span class="r-lunar">${esc(day.lunarText)}　${esc(day.ganzhiYear)}年 ${esc(day.ganzhiMonth)}月 ${esc(day.ganzhiDay)}日　冲${esc(day.chongAnimal)}</span>
+        <span class="r-lunar">${esc(day.lunarText)}　${esc(day.ganzhiYear)}年 ${esc(day.ganzhiMonth)}月 ${esc(day.ganzhiDay)}日　冲${esc(day.chongAnimal)}${day.chongAnimal === opts.zodiac() ? '<span class="clash-tag">冲您的生肖</span>' : ''}</span>
         <span class="r-list r-yi"><b>宜</b><span class="words">${list(day.yi)}</span></span>
         <span class="r-list r-ji"><b>忌</b><span class="words">${list(day.ji)}</span></span>
       </button>`;

@@ -4,13 +4,13 @@ import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 // 只准载入本站自己的东西: 没有广告、没有追踪、没有外部字体。
-// 第 4 阶段加天气时, 在 connect-src 加上 data.gov.sg 的网址。
+// 唯一的例外: 天气预报, 只准连去 data.gov.sg 的公开 API (新加坡政府的开放资料)。
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://api-open.data.gov.sg",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

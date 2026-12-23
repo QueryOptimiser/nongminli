@@ -6,14 +6,17 @@ function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-const words = (list: string[]) => `<span class="words">${list.map((w) => `<span>${esc(w)}</span>`).join('')}</span>`;
+/** fixedTerm: 这一组字都用同一条解释 (吉神、凶煞的名称太多, 只解释这一类) */
+const words = (list: string[], fixedTerm?: string) =>
+  `<span class="words">${list.map((w) => `<button class="term" data-term="${esc(fixedTerm ?? w)}">${esc(w)}</button>`).join('')}</span>`;
+const term = (text: string, termName = text) => `<button class="term" data-term="${esc(termName)}">${esc(text)}</button>`;
 
 function jieqiLine(j: JieqiInfo): string {
   return `${j.y}年${j.m}月${j.d}日 星期${WEEK_NAMES[j.week]} ${j.time}`;
 }
 
 /** nowHour: 选中的是今天时传现在几点 (新加坡时间), 不是今天传 null */
-export function renderMoreView(sel: { y: number; m: number; d: number }, nowHour: number | null): string {
+export function renderMoreView(sel: { y: number; m: number; d: number }, nowHour: number | null, zodiac = ''): string {
   const info = getMoreInfo(sel.y, sel.m, sel.d);
   const current = nowHour === null ? -1 : currentTimeIndex(nowHour);
   const luckClass = (luck: string) => (luck === '吉' ? 'ji-luck' : 'xiong-luck');
@@ -35,15 +38,16 @@ export function renderMoreView(sel: { y: number; m: number; d: number }, nowHour
           <span class="time-range">${t.range}</span>
           ${i === current ? '<span class="now-tag">现在</span>' : ''}
         </div>
-        <div class="time-sub">${esc(t.ganzhi)}时　${esc(t.tianshen)}(${esc(t.tianshenType)})</div>
+        <div class="time-sub">${term(`${t.ganzhi}时`)}　${term(`${t.tianshen}(${t.tianshenType})`, t.tianshen)}</div>
         <div class="time-row yi"><span class="label">宜</span>${words(t.yi)}</div>
         <div class="time-row ji"><span class="label">忌</span>${words(t.ji)}</div>
-        <div class="time-row chong"><span class="label">冲</span><span>冲${esc(t.chongAnimal)}(${esc(t.chongGanzhi)})煞${esc(t.sha)}</span></div>
+        <div class="time-row chong"><span class="label">冲</span><span>${term(`冲${t.chongAnimal}(${t.chongGanzhi})煞${t.sha}`)}${t.chongAnimal === zodiac ? '<span class="clash-tag">冲您的生肖</span>' : ''}</span></div>
       </div>`,
     )
     .join('');
 
-  const item = (label: string, body: string) => `<div class="info-row"><div class="info-label">${label}</div><div class="info-body">${body}</div></div>`;
+  const item = (label: string, body: string, termName = label) =>
+    `<div class="info-row"><div class="info-label">${term(label, termName)}</div><div class="info-body">${body}</div></div>`;
 
   const next = info.nextJieqi;
   const monthShenfo = getMonthShenfo(sel.y, sel.m);
@@ -71,20 +75,21 @@ export function renderMoreView(sel: { y: number; m: number; d: number }, nowHour
 
     <section class="card">
       <h2>当日</h2>
-      ${item('黄道黑道', `${esc(info.tianshen)}（${esc(info.tianshenType)}日）<b class="${luckClass(info.tianshenLuck)}-text">${esc(info.tianshenLuck)}</b>`)}
+      ${item('黄道黑道', `${term(info.tianshen)}（${esc(info.tianshenType)}日）<b class="${luckClass(info.tianshenLuck)}-text">${esc(info.tianshenLuck)}</b>`, info.tianshenType)}
       ${item('二十八宿', `${esc(info.xiu)}（${esc(info.xiuGong)}）<b class="${luckClass(info.xiuLuck)}-text">${esc(info.xiuLuck)}</b><div class="song">${esc(info.xiuSong)}</div>`)}
       ${item('彭祖百忌', info.pengzu.map((p) => `<div>${esc(p)}</div>`).join(''))}
       ${item('胎神', esc(info.taishen))}
-      ${item('吉神', words(info.jishen))}
-      ${item('凶煞', words(info.xiongsha))}
+      ${item('吉神', words(info.jishen, '吉神'))}
+      ${item('凶煞', words(info.xiongsha, '凶煞'))}
     </section>
 
     <section class="card">
       <h2>节气</h2>
-      ${info.jieqiToday ? item('这一天', `<b>${esc(info.jieqiToday.name)}</b><div>${info.jieqiToday.time} 交节</div>`) : ''}
+      ${info.jieqiToday ? item('这一天', `<b>${term(info.jieqiToday.name)}</b><div>${info.jieqiToday.time} 交节</div>`, '节气') : ''}
       ${item(
         '下一个',
-        `<b>${esc(next.name)}</b><div>${jieqiLine(next)}</div><div>${next.daysLeft === 1 ? '就是明天' : `还有 ${next.daysLeft} 天`}</div>`,
+        `<b>${term(next.name)}</b><div>${jieqiLine(next)}</div><div>${next.daysLeft === 1 ? '就是明天' : `还有 ${next.daysLeft} 天`}</div>`,
+        '节气',
       )}
       <p class="note">节气时间是新加坡时间</p>
     </section>

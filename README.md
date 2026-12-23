@@ -25,6 +25,20 @@ Open `data/shenfo.json` and add a line with the lunar month, lunar day and name,
 
 Put a comma between entries. If something is typed wrong, the tests fail and nothing gets published, so the app on the phone stays as it was.
 
+## Singapore public holidays
+
+`data/sg-holidays.json` holds the dates copied from the [MOM public holidays page](https://www.mom.gov.sg/employment-practices/public-holidays) (2025 to 2027 so far). Nothing is worked out or guessed, so a year MOM hasn't published shows no public holidays. When MOM announces a new year, add its lines to the file the same way. The 补假 lines are the Mondays MOM lists after a holiday that falls on a Sunday.
+
+Other Western-calendar festivals come from a short allow-list (情人节, 妇女节, 母亲节, 父亲节, 平安夜 and a few more). The library's mainland China observances such as 建党节 and 建军节 are never shown.
+
+## Weather
+
+The small forecast comes from NEA through data.gov.sg, fetched by the phone itself. It can be switched off in 设定, and then the app contacts no other site at all. Offline, it says so and shows the last forecast it saved.
+
+## Settings and explanations
+
+Text size and 生肖 are kept only in the phone's browser storage. The 用语解释 texts in `src/glossary.ts` are plain-language explanations written for this app; entries marked `c(` there are the ones still worth double-checking.
+
 ## 初一 / 十五 reminders
 
 `reminders/chuyi-shiwu.ics` is a calendar file with every 初一 and 十五 for three years, each with an alert at 8am the day before. It isn't part of the app. Import it into Google Calendar on a computer. To make a fresh one, run `node scripts/make-ics.mjs`.

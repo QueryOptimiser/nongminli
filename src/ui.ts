@@ -1,16 +1,12 @@
 import { MAX_YEAR, MIN_YEAR, WEEK_NAMES, getDayInfo, getMonthGrid, type DayInfo } from './almanac';
+import { renderGlossaryView, renderTermDialog } from './glossary-view';
 import { currentTimeIndex } from './more';
 import { renderMoreView } from './more-view';
 import { createSearchView } from './search-view';
+import { applyScale, cleanSettings, loadSettings, saveSettings, type Settings } from './settings';
+import { renderSettingsView } from './settings-view';
 import { addMonths, daysInMonth, sgNow } from './sgtime';
-
-/** 还没做好的功能先不显示按钮。做好一个就把它改成 true。 */
-const FEATURES = {
-  more: true, // 更多
-  search: true, // 黄道吉日查询
-  glossary: false, // 用语解释
-  settings: false, // 设定
-};
+import { fetchWeather, loadCachedWeather, stillUseful, type Weather } from './weather';
 
 interface Ymd {
   y: number;
@@ -25,7 +21,12 @@ interface State {
   today: Ymd;
 }
 
+type SubView = 'more' | 'search' | 'glossary' | 'settings';
+type View = 'main' | SubView;
+const SUB_VIEWS: SubView[] = ['more', 'search', 'glossary', 'settings'];
+
 const RESTORE_KEY = 'nml-restore';
+const WEATHER_EVERY_MS = 30 * 60 * 1000;
 
 const ICON_LEFT =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5 7 12l8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -51,9 +52,13 @@ function inRange(y: number): boolean {
   return y >= MIN_YEAR && y <= MAX_YEAR;
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 export function startApp(root: HTMLElement): { saveForReload: () => void } {
   const today = todayYmd();
   const state: State = { viewY: today.y, viewM: today.m, sel: today, today };
+  let settings: Settings = loadSettings();
+  applyScale(settings.scale);
 
   // 自动更新后重新打开时, 回到刚才看的那一天
   try {
@@ -79,30 +84,50 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
       <button class="today-btn" data-act="today">今天</button>
     </header>
     <main data-el="main">
-      <button class="result-back" data-el="resultback" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5 7 12l8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>回到查询结果
-      </button>
+      <button class="result-back" data-el="resultback" hidden>${ICON_LEFT}回到查询结果</button>
       <div class="weekdays" aria-hidden="true">
         ${WEEK_NAMES.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}
       </div>
       <div class="grid" data-el="grid"></div>
       <section class="detail" data-el="detail"></section>
-      <nav class="big-buttons" data-el="buttons"></nav>
+      <nav class="big-buttons">
+        <button class="big-btn" data-feature="more">更多</button>
+        <button class="big-btn" data-feature="search">黄道吉日查询</button>
+        <button class="big-btn" data-feature="glossary">用语解释</button>
+        <button class="big-btn" data-feature="settings">设定</button>
+      </nav>
+      <section class="weather" data-el="weather" hidden></section>
       <p class="foot">日期和时间一律用新加坡时间</p>
     </main>
-    <div class="more-view" data-el="more" hidden></div>
-    <div class="search-view" data-el="search" hidden></div>
+    <div class="sub-view" data-el="more" hidden></div>
+    <div class="sub-view" data-el="search" hidden></div>
+    <div class="sub-view" data-el="glossary" hidden></div>
+    <div class="sub-view" data-el="settings" hidden></div>
     <dialog class="picker" data-el="picker"></dialog>
+    <dialog class="picker term-dialog" data-el="term"></dialog>
   `;
 
   const el = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-el="${name}"]`)!;
   const titleEl = el('title');
   const gridEl = el('grid');
   const detailEl = el('detail');
-  const buttonsEl = el('buttons');
+  const weatherEl = el('weather');
   const pickerEl = el<HTMLDialogElement>('picker');
+  const termEl = el<HTMLDialogElement>('term');
+  const mainBarEl = el('mainbar');
+  const mainEl = el('main');
+  const resultBackEl = el('resultback');
+  const viewEls: Record<SubView, HTMLElement> = {
+    more: el('more'),
+    search: el('search'),
+    glossary: el('glossary'),
+    settings: el('settings'),
+  };
   const prevBtn = root.querySelector<HTMLButtonElement>('[data-act="prev"]')!;
   const nextBtn = root.querySelector<HTMLButtonElement>('[data-act="next"]')!;
+
+  /** 可以点来看解释的字 */
+  const term = (text: string, termName = text) => `<button class="term" data-term="${esc(termName)}">${esc(text)}</button>`;
 
   // ── 画月历 ──
   function renderGrid(slide?: 'left' | 'right'): void {
@@ -115,17 +140,24 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
     const blanks = '<span></span>'.repeat(grid.leadingBlanks);
     const cells = grid.days
       .map((day) => {
+        const clash = settings.zodiac !== '' && day.chongAnimal === settings.zodiac;
         const cls = ['day'];
         if (day.week === 0) cls.push('sun');
         if (day.week === 6) cls.push('sat');
+        if (day.publicHoliday) cls.push('ph');
         if (sameDay(day, state.today)) cls.push('today');
         if (sameDay(day, state.sel)) cls.push('selected');
         const sub = ['sub', `k-${day.cellKind}`];
         if (day.cellLabel.length >= 3) sub.push('long');
-        const label = `${day.m}月${day.d}日 星期${WEEK_NAMES[day.week]} ${day.lunarText}`;
+        const label =
+          `${day.m}月${day.d}日 星期${WEEK_NAMES[day.week]} ${day.lunarText}` +
+          (day.publicHoliday ? ` 公共假期 ${day.publicHoliday}` : '') +
+          (clash ? ` 冲${day.chongAnimal}` : '');
         return `<button class="${cls.join(' ')}" data-d="${day.d}" aria-label="${esc(label)}"${
           sameDay(day, state.sel) ? ' aria-current="date"' : ''
-        }><span class="num">${day.d}</span><span class="${sub.join(' ')}">${esc(day.cellLabel)}</span></button>`;
+        }>${clash ? '<span class="clash-mark">冲</span>' : ''}<span class="num">${day.d}</span><span class="${sub.join(' ')}">${esc(
+          day.cellLabel,
+        )}</span></button>`;
       })
       .join('');
     gridEl.innerHTML = blanks + cells;
@@ -140,44 +172,42 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
   // ── 画选中那一天的内容 ──
   function renderDetail(): void {
     const day: DayInfo = getDayInfo(state.sel.y, state.sel.m, state.sel.d);
-    const words = (list: string[]) => `<div class="words">${list.map((w) => `<span>${esc(w)}</span>`).join('')}</div>`;
-    const row = (cls: string, label: string, list: string[]) =>
-      `<div class="row ${cls}"><span class="label">${label}</span>${words(list)}</div>`;
+    const words = (list: string[]) => `<div class="words">${list.map((w) => term(w)).join('')}</div>`;
+    const row = (cls: string, label: string, list: string[], extra = '') =>
+      `<div class="row ${cls}"><span class="label">${label}</span><div class="row-body">${words(list)}${extra}</div></div>`;
     const tags = [
+      ...(day.publicHoliday ? [`<button class="tag holiday" data-term="公共假期">公共假期 ${esc(day.publicHoliday)}</button>`] : []),
       ...day.festivals.map((f) => `<span class="tag festival">${esc(f)}</span>`),
-      ...(day.jieqi ? [`<span class="tag">${esc(day.jieqi)}</span>`] : []),
+      ...day.solarFestivals.map((f) => `<span class="tag festival">${esc(f)}</span>`),
+      ...(day.jieqi ? [`<button class="tag" data-term="${esc(day.jieqi)}">${esc(day.jieqi)}</button>`] : []),
     ].join('');
     const ages = day.chongAges.map((a) => `${a}岁`).join('、');
     const z = day.zodiac;
+    const mine = settings.zodiac;
+    const clash = mine !== '' && day.chongAnimal === mine;
+
+    // 设定了生肖的话, 多说一句这一天和他的生肖是什么关系
+    let mineNote = '';
+    if (mine) {
+      const relation = z.liuhe === mine ? '六合' : z.sanhe.includes(mine) ? '三合' : z.chong === mine ? '冲' : z.hai === mine ? '害' : '';
+      if (relation) mineNote = `<div class="mine ${relation === '冲' || relation === '害' ? 'bad' : 'good'}">您属${esc(mine)}：${relation}</div>`;
+    }
 
     detailEl.innerHTML = `
-      <div class="lunar-line"><span>农历${esc(day.lunarMonthText)}(${day.lunarMonthBig ? '大' : '小'})${esc(day.lunarDayText)}</span>${tags}</div>
+      ${clash ? `<button class="clash-warning" data-term="冲">注意：这一天冲${esc(mine)}，您属${esc(mine)}</button>` : ''}
+      <div class="lunar-line">${term(`农历${day.lunarMonthText}(${day.lunarMonthBig ? '大' : '小'})${day.lunarDayText}`)}${tags}</div>
       <div class="ganzhi-line">
-        <span>${esc(day.ganzhiYear)}年</span><span>属${esc(day.shengxiao)}</span><span>${esc(day.ganzhiMonth)}月</span><span>${esc(day.ganzhiDay)}日</span>
+        ${term(`${day.ganzhiYear}年`)}${term(`属${day.shengxiao}`)}${term(`${day.ganzhiMonth}月`)}${term(`${day.ganzhiDay}日`)}
       </div>
-      ${day.shenfo.length ? `<div class="shenfo-line">${day.shenfo.map(esc).join('　')}</div>` : ''}
+      ${day.shenfo.length ? `<div class="shenfo-line">${day.shenfo.map((name) => term(name, '神佛')).join('　')}</div>` : ''}
       ${row('yi', '宜', day.yi)}
       ${row('ji', '忌', day.ji)}
       ${row('chong', '冲', [`冲${day.chongAnimal}(${day.chongGanzhi},${ages})煞${day.sha}`])}
       ${row('wuxing', '五行', [day.nayin, `${day.zhixing}执位`])}
       ${row('shen', '诸神', [`福神:${day.fu}`, `喜神:${day.xi}`, `财神:${day.cai}`])}
-      ${row('zodiac', '生肖', [`合:${[z.liuhe, ...z.sanhe].join(' ')}`, `冲:${z.chong}`, `害:${z.hai}`])}
+      ${row('zodiac', '生肖', [`合:${[z.liuhe, ...z.sanhe].join(' ')}`, `冲:${z.chong}`, `害:${z.hai}`], mineNote)}
+      <p class="tap-hint">点一下任何一个词，可以看解释</p>
     `;
-  }
-
-  function renderButtons(): void {
-    const list: Array<[keyof typeof FEATURES, string]> = [
-      ['more', '更多'],
-      ['search', '黄道吉日查询'],
-      ['glossary', '用语解释'],
-      ['settings', '设定'],
-    ];
-    const html = list
-      .filter(([key]) => FEATURES[key])
-      .map(([key, text]) => `<button class="big-btn" data-feature="${key}">${text}</button>`)
-      .join('');
-    buttonsEl.innerHTML = html;
-    buttonsEl.hidden = html === '';
   }
 
   function renderAll(slide?: 'left' | 'right'): void {
@@ -257,8 +287,20 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
     }
   });
 
-  // ── 按钮 ──
-  root.querySelector('.topbar')!.addEventListener('click', (e) => {
+  // ── 点一个词看解释 ──
+  termEl.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target === termEl || target.closest('[data-close]')) termEl.close();
+  });
+  root.addEventListener('click', (e) => {
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-term]');
+    if (!target || termEl.contains(target)) return;
+    termEl.innerHTML = renderTermDialog(target.dataset.term ?? '');
+    termEl.showModal();
+  });
+
+  // ── 顶部的按钮 ──
+  mainBarEl.addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');
     if (!btn) return;
     switch (btn.dataset.act) {
@@ -309,47 +351,113 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
   );
   gridEl.addEventListener('touchcancel', () => (touchStart = null), { passive: true });
 
-  // ── 过了午夜, 或者隔天再打开: 自动跳到新的 "今天" ──
-  function checkNewDay(): void {
-    const now = todayYmd();
-    if (!sameDay(now, state.today)) goToday();
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') checkNewDay();
-  });
-  window.addEventListener('pageshow', checkNewDay);
-  setInterval(() => {
-    checkNewDay();
-    if (moreOpen) renderMore(); // 换时辰了就更新 "现在" 的标记
-  }, 30_000);
+  // ── 天气 ──
+  let weather: Weather | null = null;
+  let weatherProblem: '' | 'loading' | 'offline' | 'error' = '';
+  let weatherTriedAt = 0;
 
-  // ── "更多" 画面 ──
-  const mainBarEl = el('mainbar');
-  const mainEl = el('main');
-  const moreEl = el('more');
-  let moreOpen = false;
+  function renderWeather(): void {
+    weatherEl.hidden = !settings.weather;
+    if (!settings.weather) return;
+
+    const nowMs = Date.now();
+    const usable = weather ? stillUseful(weather, nowMs) : null;
+    const todayKey = state.today.y * 10000 + state.today.m * 100 + state.today.d;
+
+    let message = '';
+    if (weatherProblem === 'offline') message = `没有网络，天气无法更新。${usable ? '下面是之前存下来的预报。' : ''}`;
+    else if (weatherProblem === 'error') message = `暂时拿不到天气资料，晚一点会再试。${usable ? '下面是之前存下来的预报。' : ''}`;
+    else if (weatherProblem === 'loading' && !usable) message = '正在读取天气…';
+
+    let body = '';
+    let updated = '';
+    if (usable) {
+      const u = sgNow(usable.updatedAt);
+      updated = `${u.m}月${u.d}日 ${pad(u.hour)}:${pad(u.minute)} 更新`;
+      let nowDateKey = 0;
+      if (usable.now) {
+        const start = sgNow(usable.now.start);
+        const startKey = start.y * 10000 + start.m * 100 + start.d;
+        nowDateKey = Math.max(startKey, todayKey);
+        const label = startKey <= todayKey ? '今天' : `${start.m}月${start.d}日`;
+        body += `<div class="w-now"><b>${label}</b><span class="w-text">${esc(usable.now.text)}</span><span class="w-temp">${usable.now.low}–${usable.now.high}°C</span></div>`;
+      }
+      body += usable.days
+        .filter((day) => day.y * 10000 + day.m * 100 + day.d !== nowDateKey)
+        .map((day) => {
+          const week = new Date(Date.UTC(day.y, day.m - 1, day.d)).getUTCDay();
+          return `<div class="w-day"><span>${day.d}日（${WEEK_NAMES[week]}）</span><span class="w-text">${esc(day.text)}</span><span class="w-temp">${day.low}–${day.high}°C</span></div>`;
+        })
+        .join('');
+    }
+
+    weatherEl.innerHTML = `
+      <h2>新加坡天气${updated ? `<small>${updated}</small>` : ''}</h2>
+      ${message ? `<p class="w-msg${weatherProblem === 'loading' ? '' : ' warn'}">${message}</p>` : ''}
+      ${body}
+      <p class="note">资料来源：新加坡国家环境局（data.gov.sg）</p>
+    `;
+  }
+
+  async function refreshWeather(force = false): Promise<void> {
+    if (!settings.weather) {
+      renderWeather();
+      return;
+    }
+    if (!weather) weather = loadCachedWeather();
+    const fresh = weather !== null && Date.now() - weather.fetchedAt < WEATHER_EVERY_MS;
+    if (fresh && !force) {
+      weatherProblem = navigator.onLine ? '' : 'offline';
+      renderWeather();
+      return;
+    }
+    if (!navigator.onLine) {
+      weatherProblem = 'offline';
+      renderWeather();
+      return;
+    }
+    if (!force && Date.now() - weatherTriedAt < 60_000) return; // 刚试过就不要一直试
+    weatherTriedAt = Date.now();
+    weatherProblem = 'loading';
+    renderWeather();
+    try {
+      weather = await fetchWeather();
+      weatherProblem = '';
+    } catch {
+      weatherProblem = navigator.onLine ? 'error' : 'offline';
+    }
+    renderWeather();
+  }
+
+  window.addEventListener('online', () => void refreshWeather());
+  window.addEventListener('offline', () => {
+    weatherProblem = 'offline';
+    renderWeather();
+  });
+
+  // ── 换画面: 月历 / 更多 / 黄道吉日查询 / 用语解释 / 设定 ──
+  // 用浏览器的 "上一页" 记录, 这样手机的返回键是回到上一个画面, 不是关掉 app。
+  // 记录里的 nml: 没有 = 月历; more / search / glossary / settings = 那个画面; day = 从查询结果点进来的月历
+  let currentView: View = 'main';
   let moreKey = '';
+  const navState = (): string | undefined => (history.state as { nml?: string } | null)?.nml;
+  const viewOfState = (): View => {
+    const name = navState();
+    return SUB_VIEWS.includes(name as SubView) ? (name as SubView) : 'main';
+  };
 
   function renderMore(): void {
     const now = sgNow();
     const isToday = sameDay(state.sel, now);
-    // 日期和时辰都没变就不用重画
-    const key = `${state.sel.y}-${state.sel.m}-${state.sel.d}-${isToday ? currentTimeIndex(now.hour) : 'x'}`;
+    // 日期、时辰、生肖都没变就不用重画
+    const key = `${state.sel.y}-${state.sel.m}-${state.sel.d}-${isToday ? currentTimeIndex(now.hour) : 'x'}-${settings.zodiac}`;
     if (key === moreKey) return;
     moreKey = key;
-    moreEl.innerHTML = renderMoreView(state.sel, isToday ? now.hour : null);
+    viewEls.more.innerHTML = renderMoreView(state.sel, isToday ? now.hour : null, settings.zodiac);
   }
 
-  // ── 换画面: 月历 / 更多 / 黄道吉日查询 ──
-  // 用浏览器的 "上一页" 记录, 这样手机的返回键是回到上一个画面, 不是关掉 app。
-  // 记录里的 nml: 没有 = 月历; more = 更多; search = 查询; day = 从查询结果点进来的月历
-  type View = 'main' | 'more' | 'search';
-  const searchEl = el('search');
-  const resultBackEl = el('resultback');
-  const navState = (): string | undefined => (history.state as { nml?: string } | null)?.nml;
-  const viewOfState = (): View => (navState() === 'more' ? 'more' : navState() === 'search' ? 'search' : 'main');
-
-  const searchView = createSearchView(searchEl, {
+  const searchView = createSearchView(viewEls.search, {
+    zodiac: () => settings.zodiac,
     openDay(day) {
       searchView.saveScroll();
       history.pushState({ nml: 'day' }, '');
@@ -362,39 +470,88 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
   });
 
   function showView(view: View, restoreScroll = false): void {
-    moreOpen = view === 'more';
+    currentView = view;
     mainBarEl.hidden = view !== 'main';
     mainEl.hidden = view !== 'main';
-    moreEl.hidden = view !== 'more';
-    searchEl.hidden = view !== 'search';
+    for (const name of SUB_VIEWS) viewEls[name].hidden = view !== name;
     resultBackEl.hidden = navState() !== 'day';
     if (view === 'more') {
       moreKey = '';
       renderMore();
+    } else if (view === 'search') {
+      searchView.show();
+    } else if (view === 'glossary') {
+      if (!viewEls.glossary.firstChild) viewEls.glossary.innerHTML = renderGlossaryView();
+    } else if (view === 'settings') {
+      viewEls.settings.innerHTML = renderSettingsView(settings);
     }
-    if (view === 'search') searchView.show();
     window.scrollTo({ top: view === 'search' && restoreScroll ? searchView.savedScroll() : 0 });
   }
 
   if (navState()) history.replaceState(null, '');
   window.addEventListener('popstate', () => showView(viewOfState(), true));
 
-  buttonsEl.addEventListener('click', (e) => {
+  mainEl.addEventListener('click', (e) => {
     const feature = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-feature]')?.dataset.feature;
-    if (feature === 'more' || feature === 'search') {
+    if (feature && SUB_VIEWS.includes(feature as SubView)) {
       history.pushState({ nml: feature }, '');
-      showView(feature);
+      showView(feature as SubView);
     }
   });
-  for (const viewEl of [moreEl, searchEl]) {
-    viewEl.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-act="back"]')) history.back();
-    });
-  }
   resultBackEl.addEventListener('click', () => history.back());
 
-  renderButtons();
+  for (const name of SUB_VIEWS) {
+    viewEls[name].addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[data-act="back"]')) history.back();
+      else if (target.closest('[data-act="top"]')) window.scrollTo({ top: 0 });
+    });
+  }
+
+  // 用语解释: 点分类跳到那一段
+  viewEls.glossary.addEventListener('click', (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>('[data-jump]')?.dataset.jump;
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  });
+
+  // 设定: 一改就存, 马上生效
+  viewEls.settings.addEventListener('click', (e) => {
+    const data = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset;
+    if (!data) return;
+    let next: Settings | null = null;
+    if (data.scale !== undefined) next = { ...settings, scale: Number(data.scale) };
+    else if (data.zodiac !== undefined) next = { ...settings, zodiac: data.zodiac };
+    else if (data.weather !== undefined) next = { ...settings, weather: data.weather === 'on' };
+    if (!next) return;
+    settings = cleanSettings(next);
+    saveSettings(settings);
+    applyScale(settings.scale);
+    const keep = window.scrollY;
+    viewEls.settings.innerHTML = renderSettingsView(settings);
+    window.scrollTo({ top: keep });
+    renderAll();
+    void refreshWeather();
+  });
+
+  // ── 过了午夜, 或者隔天再打开: 自动跳到新的 "今天" ──
+  function checkNewDay(): void {
+    const now = todayYmd();
+    if (!sameDay(now, state.today)) goToday();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    checkNewDay();
+    void refreshWeather();
+  });
+  window.addEventListener('pageshow', checkNewDay);
+  setInterval(() => {
+    checkNewDay();
+    if (currentView === 'more') renderMore(); // 换时辰了就更新 "现在" 的标记
+    if (document.visibilityState === 'visible') void refreshWeather();
+  }, 30_000);
+
   renderAll();
+  void refreshWeather();
 
   return {
     saveForReload() {
