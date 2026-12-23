@@ -55,7 +55,7 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
   );
   check('没有左右滚动 (360 宽)', await noSideScroll(page));
   const bigButtons = await page.locator('[data-el="buttons"] .big-btn').allInnerTexts();
-  check('只有做好的大按钮出现 (现在是: 更多)', bigButtons.join(',') === '更多', bigButtons.join(','));
+  check('只有做好的大按钮出现 (现在是: 更多, 黄道吉日查询)', bigButtons.join(',') === '更多,黄道吉日查询', bigButtons.join(','));
   await page.screenshot({ path: 'screenshots/1-main-360.png', fullPage: true });
   await page.screenshot({ path: 'screenshots/1-main-360-first-screen.png' });
 
@@ -142,6 +142,56 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
   for (let i = 0; i < Math.abs(steps); i++) await page.tap(`dialog.picker [data-year="${steps > 0 ? 1 : -1}"]`);
   await page.tap('dialog.picker [data-month="12"]');
   await page.tap('.day[data-d="23"]');
+
+  // ── 黄道吉日查询 ──
+  await page.tap('[data-feature="search"]');
+  await page.waitForSelector('.search-view:not([hidden]) .search-form');
+  const defaults = await page.evaluate(() => ({
+    kind: document.querySelector('.seg .on')?.textContent,
+    activity: document.querySelector('.activity-btn')?.textContent.trim(),
+    year: document.querySelector('.year-step span')?.textContent,
+    month: document.querySelector('.month-chips .on')?.textContent,
+    dates: [...document.querySelectorAll('.result')].map((r) => Number(r.dataset.y) * 10000 + Number(r.dataset.m) * 100 + Number(r.dataset.d)),
+  }));
+  const todayNumber = sgToday.y * 10000 + sgToday.m * 100 + sgToday.d;
+  check('查询: 一打开是 宜 / 嫁娶 / 今年 / 全年', defaults.kind === '宜' && defaults.activity === '嫁娶' && defaults.year === `${sgToday.y}年` && defaults.month === '全年', JSON.stringify({ ...defaults, dates: undefined }));
+  check('查询: 默认只显示今天和以后的日子', defaults.dates.every((d) => d >= todayNumber), `${defaults.dates.length} 天`);
+  check('查询: 没有左右滚动', await noSideScroll(page));
+  await page.screenshot({ path: 'screenshots/9-search-360.png' });
+  // 换到 2026 年, 也显示过去的日子: 头三个应该和旧 app 一样
+  for (let i = 0; i < Math.abs(steps); i++) await page.tap(`.year-step [data-year="${steps > 0 ? 1 : -1}"]`);
+  if (await page.locator('.past-btn[aria-pressed="false"]').count()) await page.tap('.past-btn');
+  const first3 = await page.evaluate(() => [...document.querySelectorAll('.result .r-date')].slice(0, 3).map((r) => r.textContent.trim()));
+  check('查询: 宜嫁娶 2026 全年, 头三个和旧 app 一样', first3.join('|') === '2026年1月5日 星期一|2026年1月7日 星期三|2026年1月8日 星期四', first3.join('|'));
+  check('查询: 查的事项有标出来', (await page.locator('.result').first().locator('mark').innerText()) === '嫁娶');
+  await page.screenshot({ path: 'screenshots/9-search-results-360.png' });
+  // 换事项、类别、月份
+  await page.tap('.activity-btn');
+  await page.waitForSelector('dialog.activity-picker[open]');
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: 'screenshots/9-search-activities-360.png' });
+  const pickerOk = await page.evaluate(() => { const d = document.querySelector('dialog.activity-picker').getBoundingClientRect(); return [...document.querySelectorAll('.activity-grid button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= d.left && r.right <= d.right && b.scrollWidth <= b.clientWidth + 1; }); });
+  check('查询: 选事项的窗口里按钮都放得下', pickerOk);
+  await page.tap('dialog.activity-picker [data-activity="开市"]');
+  await page.tap('.seg [data-kind="ji"]');
+  await page.tap('.month-chips [data-month="12"]');
+  const jiDays = await page.evaluate(() => [...document.querySelectorAll('.result')].map((r) => Number(r.dataset.d)));
+  const countText = (await page.innerText('.result-count')).replace(/\s+/g, ' ');
+  check('查询: 忌 开市 2026年12月 有 23 号', jiDays.includes(23) && countText.includes('忌「开市」') && countText.includes(`${jiDays.length}`), countText);
+  // 点结果 → 那一天 → 回到结果
+  await page.evaluate(() => document.querySelector('.result[data-d="23"]').scrollIntoView({ block: 'center' }));
+  const scrollBefore = await page.evaluate(() => Math.round(window.scrollY));
+  await page.tap('.result[data-d="23"]');
+  await page.waitForSelector('[data-el="grid"]');
+  check('查询: 点结果打开那一天', (await page.textContent('[data-el="title"]')) === '2026年12月23日' && (await page.locator('.day.selected[data-d="23"]').count()) === 1);
+  check('查询: 月历上有 "回到查询结果" 的按钮', await page.locator('.result-back').isVisible());
+  await page.screenshot({ path: 'screenshots/9-search-day-360.png' });
+  await page.tap('.result-back');
+  await page.waitForSelector('.search-view:not([hidden]) .result');
+  const scrollAfter = await page.evaluate(() => Math.round(window.scrollY));
+  check('查询: 回到结果时, 条件和位置都还在', (await page.innerText('.result-count')).includes('开市') && Math.abs(scrollAfter - scrollBefore) <= 2, `${scrollBefore} / ${scrollAfter}`);
+  await page.goBack(); // 手机返回键 → 月历
+  check('查询: 手机返回键回到月历, 没有 "回到查询结果" 的按钮', (await page.locator('[data-el="grid"]').isVisible()) && !(await page.locator('.result-back').isVisible()));
 
   // 箭头
   await page.tap('[data-act="next"]');

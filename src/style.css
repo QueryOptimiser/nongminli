@@ -677,6 +677,8 @@ dialog.picker::backdrop {
 }
 
 .now-tag {
+  display: inline-block;
+  white-space: nowrap;
   padding: 0 0.4rem;
   border-radius: 6px;
   background: var(--red);
@@ -794,4 +796,284 @@ dialog.picker::backdrop {
 
 .info-body b.xiong-luck-text {
   color: #111;
+}
+
+/* ───────── 黄道吉日查询 ───────── */
+
+.result-back {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px;
+  background: var(--purple);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.result-back svg {
+  width: 24px;
+  height: 24px;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.form-row:first-child {
+  border-top: 0;
+}
+
+.form-row.top {
+  align-items: flex-start;
+}
+
+.form-label {
+  flex: none;
+  width: 2.4em;
+  font-weight: 800;
+  color: var(--gold-deep);
+}
+
+.form-row.top .form-label {
+  padding-top: 0.5rem;
+}
+
+.seg {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.seg button,
+.activity-btn,
+.year-step button,
+.month-chips button {
+  min-height: 50px;
+  border-radius: 10px;
+  border: 3px solid var(--line);
+  background: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.seg button.on.yi {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.seg button.on.ji {
+  background: #111;
+  border-color: #111;
+  color: #fff;
+}
+
+.activity-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-color: var(--gold-deep);
+  font-size: 1.3rem;
+}
+
+.activity-btn svg {
+  width: 0.75em;
+  height: 0.75em;
+  color: var(--red);
+}
+
+.year-step {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.year-step button {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--red-deep);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.year-step button:disabled {
+  opacity: 0.35;
+}
+
+.month-chips {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.month-chips button {
+  min-height: 46px;
+  font-size: 1.05rem;
+}
+
+.month-chips button.all {
+  grid-column: span 4;
+}
+
+.month-chips button.on {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+
+.result-count {
+  margin: 0.6rem 0.5rem 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.result-count b {
+  color: var(--red-text);
+  font-size: 1.3rem;
+}
+
+.past-btn {
+  display: block;
+  width: calc(100% - 1rem);
+  min-height: 48px;
+  margin: 0.4rem 0.5rem 0;
+  border-radius: 10px;
+  border: 3px solid var(--gold-deep);
+  background: var(--gold-soft);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.result-hint,
+.result-empty {
+  margin: 0.4rem 0.5rem 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.result-empty {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.month-head {
+  margin: 0.7rem 0.4rem 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+  background: var(--gold);
+  font-size: 1.05rem;
+}
+
+.result {
+  display: block;
+  width: calc(100% - 0.8rem);
+  margin: 0.4rem 0.4rem 0;
+  padding: 0.35rem 0.55rem 0.4rem;
+  text-align: left;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-left: 8px solid var(--red);
+  border-radius: 10px;
+}
+
+.result:active {
+  background: var(--gold-soft);
+}
+
+.result > span {
+  display: block;
+}
+
+.r-date {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.r-date .now-tag {
+  margin-left: 0.4rem;
+}
+
+.r-lunar {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.result .r-list {
+  display: flex;
+  gap: 0.35rem;
+  align-items: flex-start;
+}
+
+.r-list b {
+  flex: none;
+}
+
+.r-yi {
+  color: var(--red-text);
+}
+
+.r-ji {
+  color: #111;
+}
+
+.r-list mark {
+  background: var(--lavender);
+  color: var(--purple);
+  font-weight: 800;
+  border-radius: 4px;
+  padding: 0 0.15em;
+}
+
+dialog.activity-picker {
+  height: 92vh;
+}
+
+.activity-picker h3 {
+  margin: 0.2rem 0 0.3rem;
+  font-size: 1.05rem;
+  color: var(--gold-deep);
+}
+
+.activity-picker .picker-body {
+  overflow-y: auto;
+  max-height: calc(92vh - 60px);
+}
+
+.activity-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 0.6rem;
+}
+
+.activity-grid button {
+  min-height: 52px;
+  border-radius: 10px;
+  border: 3px solid var(--line);
+  background: #fff;
+  font-size: clamp(16px, 5vw, 20px);
+  font-weight: 800;
+}
+
+.activity-grid button.current {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
 }

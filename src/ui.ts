@@ -1,12 +1,13 @@
 import { MAX_YEAR, MIN_YEAR, WEEK_NAMES, getDayInfo, getMonthGrid, type DayInfo } from './almanac';
 import { currentTimeIndex } from './more';
 import { renderMoreView } from './more-view';
+import { createSearchView } from './search-view';
 import { addMonths, daysInMonth, sgNow } from './sgtime';
 
 /** 还没做好的功能先不显示按钮。做好一个就把它改成 true。 */
 const FEATURES = {
   more: true, // 更多
-  search: false, // 黄道吉日查询
+  search: true, // 黄道吉日查询
   glossary: false, // 用语解释
   settings: false, // 设定
 };
@@ -78,6 +79,9 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
       <button class="today-btn" data-act="today">今天</button>
     </header>
     <main data-el="main">
+      <button class="result-back" data-el="resultback" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3.5 7 12l8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>回到查询结果
+      </button>
       <div class="weekdays" aria-hidden="true">
         ${WEEK_NAMES.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}
       </div>
@@ -87,6 +91,7 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
       <p class="foot">日期和时间一律用新加坡时间</p>
     </main>
     <div class="more-view" data-el="more" hidden></div>
+    <div class="search-view" data-el="search" hidden></div>
     <dialog class="picker" data-el="picker"></dialog>
   `;
 
@@ -335,33 +340,58 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
     moreEl.innerHTML = renderMoreView(state.sel, isToday ? now.hour : null);
   }
 
-  function showView(more: boolean): void {
-    moreOpen = more;
-    mainBarEl.hidden = more;
-    mainEl.hidden = more;
-    moreEl.hidden = !more;
-    if (more) {
+  // ── 换画面: 月历 / 更多 / 黄道吉日查询 ──
+  // 用浏览器的 "上一页" 记录, 这样手机的返回键是回到上一个画面, 不是关掉 app。
+  // 记录里的 nml: 没有 = 月历; more = 更多; search = 查询; day = 从查询结果点进来的月历
+  type View = 'main' | 'more' | 'search';
+  const searchEl = el('search');
+  const resultBackEl = el('resultback');
+  const navState = (): string | undefined => (history.state as { nml?: string } | null)?.nml;
+  const viewOfState = (): View => (navState() === 'more' ? 'more' : navState() === 'search' ? 'search' : 'main');
+
+  const searchView = createSearchView(searchEl, {
+    openDay(day) {
+      searchView.saveScroll();
+      history.pushState({ nml: 'day' }, '');
+      state.viewY = day.y;
+      state.viewM = day.m;
+      state.sel = day;
+      renderAll();
+      showView('main');
+    },
+  });
+
+  function showView(view: View, restoreScroll = false): void {
+    moreOpen = view === 'more';
+    mainBarEl.hidden = view !== 'main';
+    mainEl.hidden = view !== 'main';
+    moreEl.hidden = view !== 'more';
+    searchEl.hidden = view !== 'search';
+    resultBackEl.hidden = navState() !== 'day';
+    if (view === 'more') {
       moreKey = '';
       renderMore();
     }
-    window.scrollTo({ top: 0 });
+    if (view === 'search') searchView.show();
+    window.scrollTo({ top: view === 'search' && restoreScroll ? searchView.savedScroll() : 0 });
   }
 
-  // 用浏览器的 "上一页" 记录, 这样手机的返回键是回到月历, 不是关掉 app
-  const isMoreState = () => (history.state as { nml?: string } | null)?.nml === 'more';
-  if (isMoreState()) history.replaceState(null, '');
-  window.addEventListener('popstate', () => showView(isMoreState()));
+  if (navState()) history.replaceState(null, '');
+  window.addEventListener('popstate', () => showView(viewOfState(), true));
 
   buttonsEl.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-feature]');
-    if (btn?.dataset.feature === 'more') {
-      history.pushState({ nml: 'more' }, '');
-      showView(true);
+    const feature = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-feature]')?.dataset.feature;
+    if (feature === 'more' || feature === 'search') {
+      history.pushState({ nml: feature }, '');
+      showView(feature);
     }
   });
-  moreEl.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('[data-act="back"]')) history.back();
-  });
+  for (const viewEl of [moreEl, searchEl]) {
+    viewEl.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-act="back"]')) history.back();
+    });
+  }
+  resultBackEl.addEventListener('click', () => history.back());
 
   renderButtons();
   renderAll();
