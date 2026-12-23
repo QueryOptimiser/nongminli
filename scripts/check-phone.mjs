@@ -54,7 +54,8 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
     title,
   );
   check('没有左右滚动 (360 宽)', await noSideScroll(page));
-  check('功能还没做好的大按钮都藏起来', (await page.locator('.big-btn').count()) === 0);
+  const bigButtons = await page.locator('[data-el="buttons"] .big-btn').allInnerTexts();
+  check('只有做好的大按钮出现 (现在是: 更多)', bigButtons.join(',') === '更多', bigButtons.join(','));
   await page.screenshot({ path: 'screenshots/1-main-360.png', fullPage: true });
   await page.screenshot({ path: 'screenshots/1-main-360-first-screen.png' });
 
@@ -72,6 +73,7 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
   const expected = [
     '农历十一月(大)十五',
     '丙午年',
+    '无极老母娘圣诞',
     '属马',
     '庚子月',
     '辛未日',
@@ -102,6 +104,44 @@ const noSideScroll = (page) => page.evaluate(() => document.documentElement.scro
   const bottom = await page.evaluate(() => Math.round(document.querySelector('.row.zodiac').getBoundingClientRect().bottom + window.scrollY));
   check('2026-12-23 整天的内容一个画面看得完 (360x780, 宜有 20 项)', bottom <= 780, `到 ${bottom}px`);
   await page.screenshot({ path: 'screenshots/3-dec-2026-360.png', fullPage: true });
+
+  // ── 更多 ──
+  await page.tap('[data-feature="more"]');
+  await page.waitForSelector('.more-view:not([hidden]) .time-block');
+  const moreText = (await page.innerText('[data-el="more"]')).replace(/\s+/g, ' ');
+  const moreExpected = [
+    '2026年12月23日', '早子时 00:00–00:59', '戊子时', '晚子时 23:00–23:59', '庚子时', '冲马(壬午)煞南',
+    '勾陈（黑道日）凶', '壁水獝（北方玄武）吉', '辛不合酱主人不尝', '未不服药毒气入肠', '厨灶厕 外西南', '要安', '月煞 月虚 月害 四击 勾陈',
+    '小寒', '2027年1月5日 星期二 22:10', '还有 13 天', '12月23日 十一月十五', '无极老母娘圣诞',
+  ];
+  const moreMissing = moreExpected.filter((t) => !moreText.includes(t));
+  check('更多: 2026-12-23 的内容全部显示正确', moreMissing.length === 0, moreMissing.join(' | '));
+  check('更多: 13 个时辰', (await page.locator('.time-block').count()) === 13 && (await page.locator('.time-chip').count()) === 13);
+  check('更多: 没有左右滚动', await noSideScroll(page));
+  check('更多: 月历藏起来了', !(await page.locator('[data-el="grid"]').isVisible()));
+  await page.screenshot({ path: 'screenshots/7-more-360.png', fullPage: true });
+  await page.evaluate(() => document.querySelector('.card:nth-of-type(2)').scrollIntoView());
+  await page.screenshot({ path: 'screenshots/7-more-day-360.png' });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.goBack(); // 手机的返回键
+  check('更多: 按手机返回键回到月历, 还是同一天', (await page.locator('[data-el="grid"]').isVisible()) && (await page.textContent('[data-el="title"]')) === '2026年12月23日');
+  await page.tap('[data-feature="more"]');
+  await page.tap('.back-btn');
+  await page.waitForSelector('[data-el="grid"]');
+  check('更多: 按 "返回" 回到月历', await page.locator('[data-el="grid"]').isVisible());
+  // 看今天时标出现在的时辰
+  await page.tap('[data-act="today"]');
+  await page.tap('[data-feature="more"]');
+  const sgHour = new Date(Date.now() + 8 * 3600 * 1000).getUTCHours();
+  const nowIndex = sgHour === 23 ? 12 : Math.floor((sgHour + 1) / 2);
+  const marked = await page.evaluate(() => [...document.querySelectorAll('.time-block')].map((b, i) => (b.classList.contains('now') ? i : -1)).filter((i) => i >= 0));
+  check('更多: 看今天时标出现在的时辰 (手机时区是美国也照新加坡时间)', marked.length === 1 && marked[0] === nowIndex, `标了第 ${marked.join(',')} 个, 应该是第 ${nowIndex} 个`);
+  await page.screenshot({ path: 'screenshots/8-more-today-360.png' });
+  await page.goBack();
+  await page.tap('[data-act="pick"]');
+  for (let i = 0; i < Math.abs(steps); i++) await page.tap(`dialog.picker [data-year="${steps > 0 ? 1 : -1}"]`);
+  await page.tap('dialog.picker [data-month="12"]');
+  await page.tap('.day[data-d="23"]');
 
   // 箭头
   await page.tap('[data-act="next"]');

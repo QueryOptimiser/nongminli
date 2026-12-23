@@ -1,6 +1,7 @@
 // 所有黄历内容都来自 lunar-typescript, 这里只做整理, 不自己编内容。
 import { LunarMonth, LunarUtil, Solar } from 'lunar-typescript';
 import { daysInMonth, weekday } from './sgtime';
+import { getShenfo } from './shenfo';
 
 const GAN = '甲乙丙丁戊己庚辛壬癸';
 const ZHI = '子丑寅卯辰巳午未申酉戌亥';
@@ -35,6 +36,8 @@ export interface DayInfo {
   shengxiao: string;
   jieqi: string;
   festivals: string[];
+  /** 神佛圣诞和民俗节日 (已去掉重复) */
+  shenfo: string[];
   yi: string[];
   ji: string[];
   /** 冲的生肖, 例: 牛 */
@@ -151,6 +154,7 @@ export function getDayInfo(y: number, m: number, d: number): DayInfo {
     shengxiao: lunar.getYearShengXiao(),
     jieqi,
     festivals,
+    shenfo: getShenfo(lunar),
     yi: lunar.getDayYi(1),
     ji: lunar.getDayJi(1),
     chongAnimal: lunar.getDayChongShengXiao(),

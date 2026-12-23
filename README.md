@@ -13,6 +13,22 @@ It's here because he likes his almanac. It isn't indicative of my own beliefs.
 
 The almanac content comes from the [lunar-typescript](https://github.com/6tail/lunar-typescript) library (MIT licence). The 生肖 line (合 / 冲 / 害) is looked up from the standard tables for the day's 地支. The app doesn't write or generate any fortune text.
 
+The 神佛 line joins the library's Buddhist, Taoist and folk festival lists and drops repeats. Only real 圣诞 / 成道 / 出家 / 涅槃 / 飞升 days are kept, and the "犯者…" warning text that comes with the Buddhist list is never shown.
+
+## Adding a 神佛 birthday
+
+Open `data/shenfo.json` and add a line with the lunar month, lunar day and name, like the one already there:
+
+```json
+{ "月": 11, "日": 15, "名称": "无极老母娘圣诞" }
+```
+
+Put a comma between entries. If something is typed wrong, the tests fail and nothing gets published, so the app on the phone stays as it was.
+
+## 初一 / 十五 reminders
+
+`reminders/chuyi-shiwu.ics` is a calendar file with every 初一 and 十五 for three years, each with an alert at 8am the day before. It isn't part of the app. Import it into Google Calendar on a computer. To make a fresh one, run `node scripts/make-ics.mjs`.
+
 ## Working on it
 
 ```

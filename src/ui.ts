@@ -1,9 +1,11 @@
 import { MAX_YEAR, MIN_YEAR, WEEK_NAMES, getDayInfo, getMonthGrid, type DayInfo } from './almanac';
+import { currentTimeIndex } from './more';
+import { renderMoreView } from './more-view';
 import { addMonths, daysInMonth, sgNow } from './sgtime';
 
 /** 还没做好的功能先不显示按钮。做好一个就把它改成 true。 */
 const FEATURES = {
-  more: false, // 更多
+  more: true, // 更多
   search: false, // 黄道吉日查询
   glossary: false, // 用语解释
   settings: false, // 设定
@@ -69,13 +71,13 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
   }
 
   root.innerHTML = `
-    <header class="topbar">
+    <header class="topbar" data-el="mainbar">
       <button class="nav-btn" data-act="prev" aria-label="上个月">${ICON_LEFT}</button>
       <button class="title-btn" data-act="pick" aria-label="选年份和月份"><span data-el="title"></span>${ICON_DOWN}</button>
       <button class="nav-btn" data-act="next" aria-label="下个月">${ICON_RIGHT}</button>
       <button class="today-btn" data-act="today">今天</button>
     </header>
-    <main>
+    <main data-el="main">
       <div class="weekdays" aria-hidden="true">
         ${WEEK_NAMES.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}
       </div>
@@ -84,6 +86,7 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
       <nav class="big-buttons" data-el="buttons"></nav>
       <p class="foot">日期和时间一律用新加坡时间</p>
     </main>
+    <div class="more-view" data-el="more" hidden></div>
     <dialog class="picker" data-el="picker"></dialog>
   `;
 
@@ -147,6 +150,7 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
       <div class="ganzhi-line">
         <span>${esc(day.ganzhiYear)}年</span><span>属${esc(day.shengxiao)}</span><span>${esc(day.ganzhiMonth)}月</span><span>${esc(day.ganzhiDay)}日</span>
       </div>
+      ${day.shenfo.length ? `<div class="shenfo-line">${day.shenfo.map(esc).join('　')}</div>` : ''}
       ${row('yi', '宜', day.yi)}
       ${row('ji', '忌', day.ji)}
       ${row('chong', '冲', [`冲${day.chongAnimal}(${day.chongGanzhi},${ages})煞${day.sha}`])}
@@ -309,7 +313,55 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
     if (document.visibilityState === 'visible') checkNewDay();
   });
   window.addEventListener('pageshow', checkNewDay);
-  setInterval(checkNewDay, 30_000);
+  setInterval(() => {
+    checkNewDay();
+    if (moreOpen) renderMore(); // 换时辰了就更新 "现在" 的标记
+  }, 30_000);
+
+  // ── "更多" 画面 ──
+  const mainBarEl = el('mainbar');
+  const mainEl = el('main');
+  const moreEl = el('more');
+  let moreOpen = false;
+  let moreKey = '';
+
+  function renderMore(): void {
+    const now = sgNow();
+    const isToday = sameDay(state.sel, now);
+    // 日期和时辰都没变就不用重画
+    const key = `${state.sel.y}-${state.sel.m}-${state.sel.d}-${isToday ? currentTimeIndex(now.hour) : 'x'}`;
+    if (key === moreKey) return;
+    moreKey = key;
+    moreEl.innerHTML = renderMoreView(state.sel, isToday ? now.hour : null);
+  }
+
+  function showView(more: boolean): void {
+    moreOpen = more;
+    mainBarEl.hidden = more;
+    mainEl.hidden = more;
+    moreEl.hidden = !more;
+    if (more) {
+      moreKey = '';
+      renderMore();
+    }
+    window.scrollTo({ top: 0 });
+  }
+
+  // 用浏览器的 "上一页" 记录, 这样手机的返回键是回到月历, 不是关掉 app
+  const isMoreState = () => (history.state as { nml?: string } | null)?.nml === 'more';
+  if (isMoreState()) history.replaceState(null, '');
+  window.addEventListener('popstate', () => showView(isMoreState()));
+
+  buttonsEl.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-feature]');
+    if (btn?.dataset.feature === 'more') {
+      history.pushState({ nml: 'more' }, '');
+      showView(true);
+    }
+  });
+  moreEl.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('[data-act="back"]')) history.back();
+  });
 
   renderButtons();
   renderAll();

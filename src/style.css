@@ -506,3 +506,292 @@ dialog.picker::backdrop {
     opacity: 0.4;
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+
+/* ───────── 神佛 (月历下面那一行) ───────── */
+
+.shenfo-line {
+  padding: 0 0.45rem 0.2rem;
+  color: var(--purple);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* ───────── "更多" 画面 ───────── */
+
+.more-bar {
+  border-bottom: 3px solid var(--gold);
+}
+
+.back-btn {
+  flex: none;
+  height: 48px;
+  padding: 0 14px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--red-deep);
+}
+
+.back-btn svg {
+  width: 26px;
+  height: 26px;
+}
+
+.back-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.more-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: clamp(18px, 5.6vw, 24px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.card {
+  margin: 0.5rem 0.4rem 0;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card h2 {
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  background: var(--red);
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.now-line {
+  margin: 0;
+  padding: 0.35rem 0.6rem 0;
+  font-size: 1.05rem;
+}
+
+.ji-luck-text {
+  color: var(--red-text);
+}
+
+.xiong-luck-text {
+  color: #111;
+}
+
+.time-chips {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 0.4rem 0.4rem 0.5rem;
+}
+
+.time-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  padding: 1px 0 2px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.time-chip b {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.time-chip.ji-luck {
+  background: #fde3e3;
+  color: var(--red-text);
+}
+
+.time-chip.xiong-luck {
+  background: #e4e4e4;
+  color: #111;
+}
+
+.time-chip.now {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.time-block {
+  padding: 0.35rem 0.6rem 0.4rem;
+  border-top: 2px solid var(--line);
+}
+
+.time-block.now {
+  background: var(--gold-soft);
+  box-shadow: inset 6px 0 0 var(--red);
+}
+
+.time-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.45rem;
+}
+
+.luck {
+  flex: none;
+  min-width: 1.6em;
+  text-align: center;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.luck.ji-luck {
+  background: var(--red);
+}
+
+.luck.xiong-luck {
+  background: #111;
+}
+
+.time-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.time-range {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.now-tag {
+  padding: 0 0.4rem;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.time-sub {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.time-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-weight: 500;
+}
+
+.time-row .label {
+  flex: none;
+  font-weight: 800;
+}
+
+.time-row.yi {
+  color: var(--red-text);
+}
+
+.time-row.ji {
+  color: #111;
+}
+
+.time-row.chong {
+  color: var(--green);
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  border-top: 1px solid var(--line);
+}
+
+.card h2 + .info-row {
+  border-top: 0;
+}
+
+.info-label {
+  padding: 0.3rem 0.2rem 0.3rem 0.5rem;
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--gold-deep);
+  background: #fffaf0;
+}
+
+.info-body {
+  padding: 0.3rem 0.6rem;
+  min-width: 0;
+}
+
+.info-body b {
+  margin-left: 0.2rem;
+  color: var(--red-text);
+}
+
+.info-body > b:first-child {
+  margin-left: 0;
+  font-size: 1.15rem;
+}
+
+.song {
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.note {
+  margin: 0;
+  padding: 0.25rem 0.6rem 0.35rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--line);
+}
+
+.shenfo-item {
+  padding: 0.3rem 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+.card h2 + .shenfo-item {
+  border-top: 0;
+}
+
+.shenfo-item.sel {
+  background: var(--lavender);
+}
+
+.shenfo-date {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.shenfo-names {
+  color: var(--purple);
+  font-weight: 700;
+}
+
+.back-bottom {
+  display: block;
+  width: calc(100% - 1rem);
+  margin: 0.8rem 0.5rem 0;
+}
+
+.info-body b.xiong-luck-text {
+  color: #111;
+}
