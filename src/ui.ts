@@ -99,7 +99,8 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
   // ── 画月历 ──
   function renderGrid(slide?: 'left' | 'right'): void {
     const grid = getMonthGrid(state.viewY, state.viewM);
-    titleEl.textContent = `${state.viewY}年${state.viewM}月`;
+    // 顶部显示选中那一天的完整日期
+    titleEl.textContent = `${state.sel.y}年${state.sel.m}月${state.sel.d}日`;
     prevBtn.disabled = !inRange(addMonths(state.viewY, state.viewM, -1).y);
     nextBtn.disabled = !inRange(addMonths(state.viewY, state.viewM, 1).y);
 
@@ -132,38 +133,26 @@ export function startApp(root: HTMLElement): { saveForReload: () => void } {
   function renderDetail(): void {
     const day: DayInfo = getDayInfo(state.sel.y, state.sel.m, state.sel.d);
     const words = (list: string[]) => `<div class="words">${list.map((w) => `<span>${esc(w)}</span>`).join('')}</div>`;
+    const row = (cls: string, label: string, list: string[]) =>
+      `<div class="row ${cls}"><span class="label">${label}</span>${words(list)}</div>`;
     const tags = [
       ...day.festivals.map((f) => `<span class="tag festival">${esc(f)}</span>`),
       ...(day.jieqi ? [`<span class="tag">${esc(day.jieqi)}</span>`] : []),
     ].join('');
     const ages = day.chongAges.map((a) => `${a}岁`).join('、');
+    const z = day.zodiac;
 
     detailEl.innerHTML = `
-      <div class="detail-head">
-        <div class="solar-line">${day.y}年${day.m}月${day.d}日 星期${WEEK_NAMES[day.week]}${
-          sameDay(day, state.today) ? '<span class="is-today">今天</span>' : ''
-        }</div>
-        <div class="lunar-line">${esc(day.lunarText)}<small>${day.lunarMonthBig ? '月大' : '月小'}</small></div>
-        ${tags ? `<div class="tags">${tags}</div>` : ''}
-        <div class="ganzhi-line">
-          <span>${esc(day.ganzhiYear)}年</span><span>属${esc(day.shengxiao)}</span><span>${esc(day.ganzhiMonth)}月</span><span>${esc(day.ganzhiDay)}日</span>
-        </div>
+      <div class="lunar-line"><span>农历${esc(day.lunarMonthText)}(${day.lunarMonthBig ? '大' : '小'})${esc(day.lunarDayText)}</span>${tags}</div>
+      <div class="ganzhi-line">
+        <span>${esc(day.ganzhiYear)}年</span><span>属${esc(day.shengxiao)}</span><span>${esc(day.ganzhiMonth)}月</span><span>${esc(day.ganzhiDay)}日</span>
       </div>
-      <div class="rows">
-        <div class="row yi"><div class="label">宜</div><div class="content">${words(day.yi)}</div></div>
-        <div class="row ji"><div class="label">忌</div><div class="content">${words(day.ji)}</div></div>
-        <div class="row chong"><div class="label">冲</div><div class="content"><div class="words"><span>冲<strong>${esc(day.chongAnimal)}</strong>（${esc(
-          day.chongGanzhi,
-        )}，${ages}）</span><span>煞${esc(day.sha)}</span></div></div></div>
-        <div class="row wuxing"><div class="label">五行</div><div class="content"><div class="words"><span>${esc(
-          day.nayin,
-        )}</span><span>${esc(day.zhixing)}执位</span></div></div></div>
-        <div class="row shen"><div class="label">方位</div><div class="content"><div class="shen-list">
-          <div><span>福神</span><b>${esc(day.fu)}</b></div>
-          <div><span>喜神</span><b>${esc(day.xi)}</b></div>
-          <div><span>财神</span><b>${esc(day.cai)}</b></div>
-        </div></div></div>
-      </div>
+      ${row('yi', '宜', day.yi)}
+      ${row('ji', '忌', day.ji)}
+      ${row('chong', '冲', [`冲${day.chongAnimal}(${day.chongGanzhi},${ages})煞${day.sha}`])}
+      ${row('wuxing', '五行', [day.nayin, `${day.zhixing}执位`])}
+      ${row('shen', '诸神', [`福神:${day.fu}`, `喜神:${day.xi}`, `财神:${day.cai}`])}
+      ${row('zodiac', '生肖', [`合:${[z.liuhe, ...z.sanhe].join(' ')}`, `冲:${z.chong}`, `害:${z.hai}`])}
     `;
   }
 

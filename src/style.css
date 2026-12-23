@@ -6,11 +6,15 @@
   --gold-soft: #fbe7a1;
   --gold-deep: #8a6200;
   --green: #0b6b2b;
-  --ink: #23120b;
-  --ink-soft: #5c4a3f;
-  --paper: #fffaf0;
-  --card: #ffffff;
-  --line: #e6d3a3;
+  --purple: #6b3a8f;
+  --lavender: #ece3fb;
+  --brown: #8a5a00;
+  --teal: #0b5c7a;
+  --ink: #1c1410;
+  --ink-soft: #4f4138;
+  --paper: #fffdf5;
+  --cream: #fdf3c4;
+  --line: #dccfa6;
   /* 设定里的字体大小以后改这个数字 */
   --text-scale: 1;
   font-size: calc(20px * var(--text-scale));
@@ -30,7 +34,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: 'Noto Sans SC', 'Noto Sans CJK SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
-  line-height: 1.45;
+  line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: contain;
 }
@@ -56,10 +60,10 @@ button:focus-visible {
   margin: 0 auto;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
 }
 
-/* ───────── 顶部：换月份 ───────── */
+/* ───────── 顶部：日期和换月份 ───────── */
 
 .topbar {
   position: sticky;
@@ -68,35 +72,38 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: calc(6px + env(safe-area-inset-top)) 6px 6px;
-  background: var(--red);
-  border-bottom: 4px solid var(--gold);
+  padding: calc(5px + env(safe-area-inset-top)) 6px 5px;
+  background: var(--cream);
 }
 
 .nav-btn,
 .today-btn {
   flex: none;
-  height: 52px;
-  border-radius: 12px;
-  background: var(--gold);
-  color: var(--red-deep);
+  height: 48px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
   font-weight: 800;
   box-shadow: 0 2px 0 var(--red-deep);
 }
 
 .nav-btn {
-  width: clamp(44px, 14.5vw, 52px);
+  width: clamp(42px, 13vw, 52px);
   display: grid;
   place-items: center;
 }
 
 .nav-btn svg {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
+}
+
+.nav-btn:disabled {
+  opacity: 0.35;
 }
 
 .today-btn {
-  padding: 0 clamp(7px, 3vw, 12px);
+  padding: 0 clamp(7px, 2.8vw, 12px);
   font-size: clamp(17px, 5.5vw, 20px);
 }
 
@@ -110,24 +117,26 @@ button:focus-visible {
 .title-btn {
   flex: 1;
   min-width: 0;
-  height: 52px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  color: #fff;
+  gap: 3px;
+  color: var(--ink);
   font-weight: 800;
-  font-size: clamp(19px, 6.4vw, 27px);
+  font-size: clamp(15px, 5.2vw, 24px);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  border-radius: 12px;
-  border: 2px solid rgba(242, 194, 48, 0.7);
+  border-radius: 10px;
+  background: #fff;
+  border: 2px solid var(--gold-deep);
 }
 
 .title-btn svg {
-  width: 0.8em;
-  height: 0.8em;
+  width: 0.75em;
+  height: 0.75em;
   flex: none;
-  color: var(--gold);
+  color: var(--red);
 }
 
 /* ───────── 月历 ───────── */
@@ -141,9 +150,10 @@ button:focus-visible {
 .weekdays {
   background: var(--gold);
   font-weight: 800;
-  font-size: 20px;
+  font-size: 19px;
+  line-height: 1.5;
   text-align: center;
-  padding: 4px 4px;
+  padding: 0 3px;
 }
 
 .weekdays .sun {
@@ -155,10 +165,9 @@ button:focus-visible {
 }
 
 .grid {
-  padding: 4px;
-  gap: 2px;
-  background: var(--card);
-  border-bottom: 2px solid var(--line);
+  padding: 2px 3px;
+  gap: 1px 2px;
+  background: #fff;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -169,27 +178,27 @@ button:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 62px;
-  padding: 3px 0 4px;
-  border-radius: 10px;
-  border: 3px solid transparent;
-  line-height: 1.12;
+  min-height: 52px;
+  padding: 1px 0 2px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  line-height: 1.1;
 }
 
 .day .num {
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .day .sub {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--ink-soft);
   white-space: nowrap;
 }
 
 .day .sub.long {
-  font-size: 13px;
+  font-size: 12.5px;
   letter-spacing: -0.5px;
 }
 
@@ -218,87 +227,51 @@ button:focus-visible {
   color: var(--red-text);
 }
 
+/* 紫色框 = 点选的那一天; 红色框 = 今天 */
 .day.selected {
-  border-color: var(--gold-deep);
-  background: var(--gold-soft);
+  background: var(--lavender);
+  border-color: var(--purple);
 }
 
 .day.today {
-  background: var(--red);
-}
-
-.day.today .num,
-.day.today .sub,
-.day.today.sun .num,
-.day.today.sat .num,
-.day.today.sun .sub,
-.day.today.sat .sub,
-.day.today:not(.sun):not(.sat) .sub {
-  color: #fff;
+  background: var(--gold-soft);
+  border-color: var(--red);
+  border-width: 3px;
 }
 
 .day.today.selected {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 2px var(--red-deep);
+  background: var(--lavender);
 }
 
 /* ───────── 当天的内容 ───────── */
 
 .detail {
-  padding: 0.6rem 0.6rem 0;
+  border-top: 2px solid var(--line);
+  background: #fff;
+  font-size: 1rem;
+  font-weight: 500;
 }
 
-.detail-head {
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-top: 6px solid var(--red);
-  border-radius: 14px;
-  padding: 0.5rem 0.7rem 0.6rem;
-}
-
-.solar-line {
-  font-size: 1.05rem;
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
-.solar-line .is-today {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0 0.45rem;
-  border-radius: 6px;
-  background: var(--red);
-  color: #fff;
-  font-size: 0.9rem;
+.lunar-line,
+.ganzhi-line,
+.row {
+  padding: 0.12rem 0.45rem;
 }
 
 .lunar-line {
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1.3;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.5rem;
-}
-
-.lunar-line small {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.2rem 0 0.1rem;
+  align-items: center;
+  gap: 0 0.4rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding-top: 0.2rem;
 }
 
 .tag {
-  padding: 0.05rem 0.55rem;
+  padding: 0 0.4rem;
   border-radius: 999px;
-  font-size: 1.05rem;
+  font-size: 0.9rem;
   font-weight: 800;
   border: 2px solid var(--gold-deep);
   background: var(--gold-soft);
@@ -312,108 +285,78 @@ button:focus-visible {
 }
 
 .ganzhi-line {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--red-text);
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.45rem;
-}
-
-.rows {
-  margin-top: 0.6rem;
-  background: var(--card);
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--red-text);
+  padding-bottom: 0.2rem;
 }
 
 .row {
-  display: grid;
-  grid-template-columns: 3.3rem 1fr;
-  align-items: stretch;
-}
-
-.row + .row {
-  border-top: 2px solid var(--line);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  border-top: 1px solid var(--line);
 }
 
 .row .label {
-  display: grid;
-  place-items: center;
+  flex: none;
+  padding: 0 0.2em;
+  border-radius: 3px;
   color: #fff;
   font-weight: 800;
-  font-size: 1.25rem;
-  line-height: 1.15;
-  text-align: center;
-  padding: 0.3rem 0.15rem;
-}
-
-.row .content {
-  padding: 0.45rem 0.6rem;
-  font-size: 1.2rem;
-  font-weight: 600;
-  min-width: 0;
-}
-
-.row.yi .label {
-  background: var(--red);
-}
-
-.row.ji .label {
-  background: #1c1c1c;
-}
-
-.row.chong .label {
-  background: var(--green);
-}
-
-.row.wuxing .label {
-  background: #6b3a8f;
-}
-
-.row.shen .label {
-  background: var(--gold-deep);
-}
-
-.row.wuxing .label,
-.row.shen .label {
-  font-size: 1.05rem;
 }
 
 .words {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.1rem 0.8rem;
+  gap: 0 0.45rem;
+  min-width: 0;
 }
 
-.row.yi .words {
+.row.yi {
   color: var(--red-text);
 }
-
-.row.chong .content strong {
-  font-weight: 800;
+.row.yi .label {
+  background: var(--red);
 }
 
-.shen-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.3rem;
-  text-align: center;
+.row.ji {
+  color: #111;
+}
+.row.ji .label {
+  background: #111;
 }
 
-.shen-list div {
-  line-height: 1.25;
+.row.chong {
+  color: var(--green);
+}
+.row.chong .label {
+  background: var(--green);
 }
 
-.shen-list span {
-  display: block;
-  font-size: 0.95rem;
-  color: var(--ink-soft);
+.row.wuxing {
+  color: var(--purple);
+}
+.row.wuxing .label {
+  background: var(--purple);
 }
 
-.shen-list b {
-  font-size: 1.25rem;
+.row.shen {
+  color: var(--brown);
+}
+.row.shen .label {
+  background: var(--brown);
+}
+
+.row.zodiac {
+  color: var(--teal);
+  border-bottom: 1px solid var(--line);
+}
+.row.zodiac .label {
+  background: var(--teal);
 }
 
 /* ───────── 大按钮 (功能做好以后才出现) ───────── */
@@ -421,16 +364,16 @@ button:focus-visible {
 .big-buttons {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.6rem;
-  padding: 0.8rem 0.6rem 0;
+  gap: 0.5rem;
+  padding: 0.6rem 0.5rem 0;
 }
 
 .big-btn {
-  min-height: 3.6rem;
-  border-radius: 14px;
+  min-height: 3.4rem;
+  border-radius: 12px;
   background: var(--red);
   color: #fff;
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 800;
   border: 3px solid var(--gold);
   box-shadow: 0 3px 0 var(--red-deep);
@@ -442,10 +385,11 @@ button:focus-visible {
 }
 
 .foot {
-  padding: 1rem 0.6rem 0;
+  margin: 0;
+  padding: 0.5rem 0.5rem 0;
   text-align: center;
   color: var(--ink-soft);
-  font-size: 0.8rem;
+  font-size: 0.7rem;
 }
 
 /* ───────── 选年份和月份 ───────── */
@@ -516,7 +460,7 @@ dialog.picker::backdrop {
 .month-grid button {
   height: 60px;
   border-radius: 12px;
-  background: var(--card);
+  background: #fff;
   border: 3px solid var(--line);
   font-size: 24px;
   font-weight: 800;

@@ -1,11 +1,13 @@
 // 所有黄历内容都来自 lunar-typescript, 这里只做整理, 不自己编内容。
-import { LunarMonth, Solar } from 'lunar-typescript';
+import { LunarMonth, LunarUtil, Solar } from 'lunar-typescript';
 import { daysInMonth, weekday } from './sgtime';
 
 const GAN = '甲乙丙丁戊己庚辛壬癸';
 const ZHI = '子丑寅卯辰巳午未申酉戌亥';
 const LUNAR_MONTH_NUM = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 export const WEEK_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+
+const ANIMALS = '鼠牛虎兔龙蛇马羊猴鸡狗猪';
 
 export const MIN_YEAR = 1901;
 export const MAX_YEAR = 2100;
@@ -20,6 +22,10 @@ export interface DayInfo {
   week: number;
   /** 例: 农历十一月十五 */
   lunarText: string;
+  /** 例: 十一月, 闰六月 */
+  lunarMonthText: string;
+  /** 例: 十五 */
+  lunarDayText: string;
   /** 农历月大 (30 天) 还是月小 (29 天) */
   lunarMonthBig: boolean;
   ganzhiYear: string;
@@ -45,6 +51,8 @@ export interface DayInfo {
   fu: string;
   xi: string;
   cai: string;
+  /** 当天的地支和十二生肖的关系 */
+  zodiac: ZodiacRelations;
   /** 月历格子里日期下面的那一行字 */
   cellLabel: string;
   cellKind: LabelKind;
@@ -64,6 +72,37 @@ function ganzhiIndex(gz: string): number {
 export function chongAges(yearGanzhi: string, chongGanzhi: string): number[] {
   const base = ((ganzhiIndex(yearGanzhi) - ganzhiIndex(chongGanzhi) + 60) % 60) + 1;
   return base + 60 <= 100 ? [base, base + 60] : [base];
+}
+
+export interface ZodiacRelations {
+  /** 当天地支的生肖, 例: 未日 → 羊 */
+  dayAnimal: string;
+  /** 六合的生肖 (1 个) */
+  liuhe: string;
+  /** 三合的生肖 (2 个) */
+  sanhe: string[];
+  /** 相冲的生肖 */
+  chong: string;
+  /** 相害的生肖 */
+  hai: string;
+}
+
+/**
+ * 当天的地支和十二生肖的关系。只是照固定的规则查表, 没有任何 "运势" 文字。
+ * 六合、相冲: 用 lunar-typescript 里的表 (HE_ZHI_6, CHONG)。
+ * 三合: 申子辰、亥卯未、寅午戌、巳酉丑。 相害: 子未、丑午、寅巳、卯辰、申亥、酉戌。
+ */
+export function zodiacRelations(dayZhi: string): ZodiacRelations {
+  const i = ZHI.indexOf(dayZhi);
+  if (i < 0) throw new Error('不认识的地支: ' + dayZhi);
+  const animalOf = (zhi: string) => ANIMALS[ZHI.indexOf(zhi)];
+  return {
+    dayAnimal: ANIMALS[i],
+    liuhe: animalOf(LunarUtil.HE_ZHI_6[i]),
+    sanhe: [ANIMALS[(i + 4) % 12], ANIMALS[(i + 8) % 12]],
+    chong: animalOf(LunarUtil.CHONG[i]),
+    hai: ANIMALS[(19 - i) % 12],
+  };
 }
 
 /** 格子太窄, 三个字的节日去掉 "节" 字: 中秋节 → 中秋 */
@@ -103,6 +142,8 @@ export function getDayInfo(y: number, m: number, d: number): DayInfo {
     d,
     week: weekday(y, m, d),
     lunarText: '农历' + monthName + dayName,
+    lunarMonthText: monthName,
+    lunarDayText: dayName,
     lunarMonthBig: LunarMonth.fromYm(lunar.getYear(), lunarMonth)!.getDayCount() === 30,
     ganzhiYear,
     ganzhiMonth: lunar.getMonthInGanZhi(),
@@ -121,6 +162,7 @@ export function getDayInfo(y: number, m: number, d: number): DayInfo {
     fu: lunar.getDayPositionFuDesc(2),
     xi: lunar.getDayPositionXiDesc(),
     cai: lunar.getDayPositionCaiDesc(),
+    zodiac: zodiacRelations(lunar.getDayZhi()),
     cellLabel,
     cellKind,
   };

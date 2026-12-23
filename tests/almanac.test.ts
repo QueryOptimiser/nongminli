@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chongAges, getDayInfo, getMonthGrid } from '../src/almanac';
+import { chongAges, getDayInfo, getMonthGrid, zodiacRelations } from '../src/almanac';
 import { addMonths, daysInMonth, sgNow, weekday } from '../src/sgtime';
 
 describe('2026-12-23', () => {
@@ -125,6 +125,42 @@ describe('冲的虚岁', () => {
     expect(chongAges('丙午', '乙巳')).toEqual([2, 62]);
     expect(chongAges('丙午', '丙寅')).toEqual([41]);
     expect(chongAges('丙午', '丁卯')).toEqual([40, 100]);
+  });
+});
+
+describe('生肖和当天地支的关系', () => {
+  it('2026-12-23 未日: 合 马 兔 猪, 冲 牛, 害 鼠', () => {
+    const z = getDayInfo(2026, 12, 23).zodiac;
+    expect(z).toEqual({ dayAnimal: '羊', liuhe: '马', sanhe: ['猪', '兔'], chong: '牛', hai: '鼠' });
+  });
+
+  it('连续 60 天, 相冲的生肖都和黄历的 "冲" 一样', () => {
+    for (let d = 1; d <= 60; d++) {
+      const m = d <= 31 ? 1 : 2;
+      const day = getDayInfo(2027, m, d <= 31 ? d : d - 31 > 28 ? 28 : d - 31);
+      expect(day.zodiac.chong).toBe(day.chongAnimal);
+    }
+  });
+
+  it('十二地支的整张表', () => {
+    const row = (zhi: string) => {
+      const z = zodiacRelations(zhi);
+      return [z.dayAnimal, z.liuhe, [...z.sanhe].sort().join(''), z.chong, z.hai].join(' ');
+    };
+    const sorted = (s: string) => [...s].sort().join('');
+    // 生肖 六合 三合 冲 害
+    expect(row('子')).toBe(`鼠 牛 ${sorted('龙猴')} 马 羊`);
+    expect(row('丑')).toBe(`牛 鼠 ${sorted('蛇鸡')} 羊 马`);
+    expect(row('寅')).toBe(`虎 猪 ${sorted('马狗')} 猴 蛇`);
+    expect(row('卯')).toBe(`兔 狗 ${sorted('羊猪')} 鸡 龙`);
+    expect(row('辰')).toBe(`龙 鸡 ${sorted('猴鼠')} 狗 兔`);
+    expect(row('巳')).toBe(`蛇 猴 ${sorted('鸡牛')} 猪 虎`);
+    expect(row('午')).toBe(`马 羊 ${sorted('虎狗')} 鼠 牛`);
+    expect(row('未')).toBe(`羊 马 ${sorted('猪兔')} 牛 鼠`);
+    expect(row('申')).toBe(`猴 蛇 ${sorted('鼠龙')} 虎 猪`);
+    expect(row('酉')).toBe(`鸡 龙 ${sorted('蛇牛')} 兔 狗`);
+    expect(row('戌')).toBe(`狗 兔 ${sorted('虎马')} 龙 鸡`);
+    expect(row('亥')).toBe(`猪 虎 ${sorted('兔羊')} 蛇 猴`);
   });
 });
 
